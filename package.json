@@ -1,0 +1,30 @@
+{
+  "name": "pdf-re-typeset",
+  "version": "0.1.0",
+  "description": "Agent skill for visual PDF translation and re-typesetting with XeLaTeX or Typst.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Explorer-cc/pdf-re-typeset.git"
+  },
+  "homepage": "https://github.com/Explorer-cc/pdf-re-typeset#readme",
+  "bugs": {
+    "url": "https://github.com/Explorer-cc/pdf-re-typeset/issues"
+  },
+  "keywords": [
+    "agent-skills",
+    "pdf",
+    "translation",
+    "xelatex",
+    "typst"
+  ],
+  "files": [
+    "SKILL.md",
+    "scripts/*.py",
+    "references/*.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
