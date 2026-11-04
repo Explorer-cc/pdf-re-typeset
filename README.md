@@ -10,6 +10,7 @@
 .
 ├── SKILL.md                 # Agent 读取的技能入口
 ├── README.md                # 面向使用者的说明
+├── package.json             # npm 包元数据与发布白名单
 ├── LICENSE                  # MIT 许可证
 ├── .gitignore
 ├── scripts/
@@ -63,6 +64,16 @@ macOS / Linux：
 安装后的目录名应与 frontmatter 中的 `name: pdf-re-typeset` 一致，使用小写。开发仓库可以保留自己的名称；不要把名称不同的开发目录直接当成已符合规范的安装目录。仅将 `SKILL.md` 放在任意工作目录中，并不保证宿主会自动发现它。
 
 若宿主支持 `.skill` 导入，可使用最新生成的分发包；否则将其作为 ZIP 解压，再按上述方式安装。
+
+### 通过 npm 获取技能文件
+
+npm 包发布后，可在已有 `package.json` 的独立目录中执行：
+
+```bash
+npm install --ignore-scripts pdf-re-typeset
+```
+
+技能文件位于 `node_modules/pdf-re-typeset/`。将其中的 `SKILL.md`、`LICENSE`、`scripts/` 和 `references/` 按上述步骤复制到宿主技能目录，再重新加载。npm 安装不会自动注册技能，也不会安装 Python、PyMuPDF 或排版引擎；本包不提供 `npx pdf-re-typeset` 命令。
 
 ## 使用
 
