@@ -1,0 +1,154 @@
+# 台账与记录关卡
+
+## 目录
+
+- [项目文件](#项目文件)
+- [初始化](#初始化)
+- [逐页与元素记录](#逐页与元素记录)
+- [轮次记录](#轮次记录)
+- [问题与勘误](#问题与勘误)
+- [执行检查器](#执行检查器)
+- [恢复与版本变化](#恢复与版本变化)
+
+## 项目文件
+
+Skill 本身不存放用户的原书与译文。在用户指定的独立项目目录保留：
+
+```text
+project.md           本次确认的模式、引擎、模板来源/版本、七字体、字号、样张结论、构建命令
+main.tex / main.typ  只保留所选引擎的入口
+chapters/            可编辑章节源码
+images/              实际采用的插图 PNG 及同名 JSON 元数据
+glossary.md          主术语表；由集成者统一合并各章增量
+work/audit.json      机器可读覆盖与轮次记录
+work/pages/          源页 PNG 与元数据；可按需重建
+work/output-pages/   当前最终 PDF 全页图；可按需重建
+work/reports/        逐页阅读、样张确认、各轮审校、重算和复验的实际证据
+main.pdf             最终构建结果
+```
+
+`project.md` 的七字体分别为 `cn_serif`、`cn_sans`、`cn_kai`、`latin_serif`、`latin_sans`、`latin_mono`、`math`。记录确切家族、所需字重与来源，不只写“宋体”或“mono”。同时保存每次 `ask` 的选择和样张确认依据。行距固定 1.3 倍。
+
+## 初始化
+
+```bash
+python "<skill>/scripts/audit.py" init "原书.pdf" --out work/audit.json
+```
+
+只读取页数与文件哈希，生成每页未读、十轮全部 `pending` 的骨架。初始化不代表读过原书。拒绝覆盖已有台账或源 PDF。
+
+将 `<skill>` 替换为包含 `SKILL.md` 的技能根目录绝对路径，保留双引号。从用户的重排项目目录运行命令；输入 PDF、台账参数和 `--out` 的相对路径以运行目录为基准。只有台账内部的相对路径才以 `audit.json` 所在目录为基准；`source.path` 初始化为绝对路径，移动项目后可改路径，但哈希必须相同。脚本需要 Python 3.11+ 与 PyMuPDF。
+
+## 逐页与元素记录
+
+### 顶层字段
+
+| 字段 | 内容与填法 |
+|---|---|
+| `schema` | 固定为 `1` |
+| `source` | `path`、`sha256`、`page_count`；初始化生成，禁止为了绕过检查随意改哈希 |
+| `sample_approval` | 用户确认样张的真实记录文件路径，不用代理自批替代 |
+| `inventory_confirmed` | 全部源页实际盘点后才置为 `true` |
+| `pages` | 每个源物理页恰好一条 |
+| `elements` | 源内容与目标内容的逐项映射 |
+| `rounds` | 按实际执行顺序排列的完整校正记录 |
+| `issues` | 问题、勘误、修复与独立复验 |
+| `output` | 最终 PDF 的 `path`、`sha256`、`page_count`；R10 前填入 |
+| `round_plan_approval` | 仅修改默认十轮职责安排时填写用户确认记录路径 |
+
+### 每页 `pages[]`
+
+- `physical`：1-based 整数，连续覆盖源 PDF，无重页。
+- `printed`：目视读出的页码字符串或 `null`；不推算固定偏移。
+- `view_report`：实际打开该页并盘点的报告路径；同一报告可覆盖连续多页，但必须逐页说明。空白页明确记录为空白。
+- `authors`：负责该页初稿内容的实际代理 ID 列表；多人参与不能只填一个方便通过的身份。空白页记录盘点者。
+
+### 每个元素 `elements[]`
+
+- `id`：项目内唯一稳定 ID，不含冒号，例如 `ch02-fig-003`；不随显示编号改变。
+- `kind`：`heading`、`prose`、`footnote`、`formula`、`table`、`numeric`、`example`、`exercise`、`code`、`figure`、`caption`、`reference`、`bibliography` 或 `index`。
+- `source_pages`：非空物理页整数列表，跨页元素列全相关页。
+- `target`：源码文件和稳定标签/段落定位。仅行号容易漂移，建议同时记 label。
+- `authors`：参与该元素制作的实际代理 ID 列表。
+- 建议追加 `original_number`、`new_number`、`target_label`、`output_pages`；原编号重复时以物理页和元素 ID 消歧。
+
+同一题及其内部公式可分别登记：题归 R5 重算，公式归 R3 逐符号核验，不属于重复充数。段落中的数值陈述用 `numeric` 关联原段落。代码逐块登记，记录内说明全部行已对照。
+
+插图还应附 `image`、`sidecar`、`initial_check` 和 `placements`；初检记录包括初检者、图片哈希、四边观察，放置记录包括成品版本和页码。R7 的独立证据报告覆盖全部放置。
+
+页码和编号映射按这些记录维护。原书的“见第 N 页”必须先视觉找到实际目标，再链接至目标 ID，不能直接将 N 写进新 PDF。书内索引定位也必须迁移。
+
+## 轮次记录
+
+初始化默认十轮，每轮 `domains: [轮号]`，对应 [review.md](review.md) 的 D1–D10。
+
+| 字段 | 内容 |
+|---|---|
+| `number` | 从 1 连续递增的实际轮号 |
+| `title` | 本轮职责 |
+| `domains` | 本轮覆盖的职责编号列表 |
+| `status` | `pending`、`in_progress`、`passed` |
+| `started_at` / `completed_at` | 实际 ISO 8601 时间，必须带时区；未开始为 `null` |
+| `checks` | 本轮逐项核验记录 |
+| `not_applicable` | 本轮没有任何适用对象才填写，否则为 `null` |
+| `output_sha256` | 含 D10 的轮次记录实际受检最终 PDF 哈希；其他轮可为 `null` |
+
+默认次序为 `[1] … [10]`。经用户明确改变轮数时，允许相邻合并（如 `[1,2]`），或同一职责相邻重复完整复核（如 `[3]`、`[3]`）；展开后职责必须递增不倒序，且包含 D1–D10，每轮至少一个职责。增加复读轮也必须全量覆盖，不用空轮凑数。
+
+每条 `checks[]` 包含：
+
+- `unit`：源页用 `page:1`；内容元素用其稳定 ID；最终输出页用 `output:1`。
+- `reviewer`：实际独立校对者 ID。
+- `result`：实际通过后才填 `pass`；未通过填 `fail` 并保持本轮进行中。
+- `evidence`：该项真实审查报告路径。报告可以共用，但不能只写笼统结论。
+
+检查器的全量集合：
+
+| 职责 | 必须有检查记录的 unit |
+|---|---|
+| D1 | 所有源页 + 所有元素 |
+| D2 | 所有源页 + `prose/heading/footnote/caption/bibliography/index` |
+| D3 | 所有 `formula` |
+| D4 | 所有 `table/numeric` |
+| D5 | 所有 `example/exercise` |
+| D6 | 所有 `code` |
+| D7 | 所有 `figure` |
+| D8 | 所有源页 + 所有元素 |
+| D9 | 所有源页 + `heading/formula/table/figure/example/exercise/reference/footnote` |
+| D10 | 当前成品 PDF 的所有输出物理页 |
+
+集合内每个 ID 恰好一条，缺项、多项、重复均拒绝。一轮合并多个职责时每个 ID 记一条，但报告必须逐项写明各职责均已执行。D5 表格级计数不能掩盖习题子问漏算。
+
+若本轮集合为空，`not_applicable` 填对象：`reason`（不存在该类元素的盘点依据）、`reviewer`（独立于所有制作作者）、`evidence`（报告路径）。空集合不意味着可以省掉轮次或伪造通过检查。
+
+通过后填实际结束时间，运行记录检查器，再启动下一轮。不要预填待开始轮的时间和 checks。最终视觉代理不能是全书任何内容的制作作者。
+
+## 问题与勘误
+
+每条 `issues[]` 至少包含：
+
+- `id`、`found_round`、`status`（`open` 或 `resolved`）。
+- 问题源页与元素 ID、类型、观察、原样转录、修正内容和依据。
+- `fixer`、`reviewer`：修订者与复验者，必须不同。
+- `evidence`：修复及复验证据路径。
+- `revalidated_units`：受影响并已补做检查的非空 unit 列表；每个 ID 必须确实存在于源页、元素或当前检查范围内的成品页集合中，不得重复、留空或填写未知 ID。报告注明补做了哪些职责。
+
+原书数学错误额外记录正文译注/校注位置、独立计算和差异。不能以“有校注”替代解决实质歧义。未解决问题阻断其发现轮及后续关卡。
+
+## 执行检查器
+
+```bash
+python "<skill>/scripts/audit.py" check work/audit.json --round 1
+python "<skill>/scripts/audit.py" check work/audit.json --round 2
+python "<skill>/scripts/audit.py" check work/audit.json --final
+```
+
+`--round N` 检查前 N 轮完整记录及全局启动次序；不是运行第 N 轮审校。`--final` 检查全部轮次和最终 PDF 版本。非零退出表示记录关卡失败，应修正实际遗漏或记录错误，不能靠删元素、改身份、删问题来变绿。
+
+检查器核验源哈希、页数、盘点声明、证据文件存在、覆盖集合、作者/校对者 ID 不同、串行时间、问题关闭和最终 PDF 哈希；**不验证报告真实性、看图动作、裁切边界、样张是否真获用户同意、数学推导或翻译质量**。后者只能由实际独立审查完成。脚本输出的“记录关卡通过”不是整书质量证书。
+
+## 恢复与版本变化
+
+恢复任务时先读 `project.md`、术语表、当前台账和未解决问题，校验母本哈希，再继续唯一的当前轮。并行作者只提交分片报告，集成者汇总写主台账，避免多人同时改 JSON 丢记录。
+
+母本改变则重建结构基线，不复用旧页号。新增元素时补做所有相关前序职责；修订成稿时登记受影响项并独立复验。最终 PDF 改变后重新执行全页 D10，更新对应哈希；不得只改哈希来让旧报告通过。保存历史记录与当前记录的区别，不把旧审查冒充本次审查。

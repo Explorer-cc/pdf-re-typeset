@@ -1,0 +1,43 @@
+# Python 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 生成的 Skill 分发包和构建目录
+*.skill
+/dist/
+/build/
+
+# 本地重排工作区；原书和交付物应另存到仓库外
+/work/
+/output/
+
+# TeX 编译中间文件，不忽略 PDF、图片或源码
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# 本机配置与敏感环境变量
+.env
+.env.*
+!.env.example
+
+# 编辑器临时文件及系统元数据
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
