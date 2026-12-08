@@ -11,8 +11,9 @@ import fitz
 
 KINDS = {"heading", "prose", "footnote", "formula", "table", "numeric", "example",
          "exercise", "code", "figure", "caption", "reference", "bibliography", "index"}
-TITLES = ["结构覆盖", "逐句内容", "公式", "表格数字", "例题重算", "代码",
-          "插图二次校验", "术语格式", "编号链接", "最终全页视觉"]
+DEFAULT_ROUNDS = [("结构、文字与数据", [1, 2, 3, 4]),
+                  ("重算、代码、插图、一致性与引用", [5, 6, 7, 8, 9]),
+                  ("最终全页视觉", [10])]
 
 
 def digest(path):
@@ -56,7 +57,7 @@ def initialize(args):
         require(doc.is_pdf and not doc.needs_pass and doc.page_count > 0, "需要可读取的非空 PDF")
         count = doc.page_count
     data = {
-        "schema": 1,
+        "schema": 2,
         "source": {"path": str(source), "sha256": digest(source), "page_count": count},
         "sample_approval": None,
         "pages": [{"physical": n, "printed": None, "view_report": None, "authors": []}
@@ -65,10 +66,10 @@ def initialize(args):
         "inventory_confirmed": False,
         "output": None,
         "issues": [],
-        "rounds": [{"number": n, "title": title, "domains": [n], "status": "pending",
+        "rounds": [{"number": n, "title": title, "domains": domains, "status": "pending",
                     "started_at": None, "completed_at": None, "checks": [],
                     "not_applicable": None, "output_sha256": None}
-                   for n, title in enumerate(TITLES, 1)],
+                   for n, (title, domains) in enumerate(DEFAULT_ROUNDS, 1)],
     }
     out = Path(args.out).resolve()
     require(out != source, "不能覆盖源 PDF")
@@ -83,7 +84,7 @@ def validate(args):
     ledger = Path(args.ledger).resolve()
     base = ledger.parent
     data = json.loads(ledger.read_text(encoding="utf-8"))
-    require(data.get("schema") == 1, "不支持的台账版本")
+    require(data.get("schema") in (1, 2), "不支持的台账版本")
     source = data["source"]
     source_path = resolve(base, source["path"])
     require(digest(source_path) == source["sha256"], "母本已改变，必须重建页码及审查基线")
@@ -126,7 +127,9 @@ def validate(args):
     require(all(r["domains"] for r in rounds) and all(type(d) is int for d in domains)
             and domains == sorted(domains) and set(domains) == set(range(1, 11)),
             "十项职责必须按1–10顺序覆盖；可合并或增加相邻复读轮，但不可漏项或乱序")
-    if [r["domains"] for r in rounds] != [[n] for n in range(1, 11)]:
+    default_domains = ([[n] for n in range(1, 11)] if data["schema"] == 1
+                       else [group for _, group in DEFAULT_ROUNDS])
+    if [r["domains"] for r in rounds] != default_domains:
         evidence(base, data.get("round_plan_approval"))
     wanted = len(rounds) if args.final else args.round
     require(wanted is not None and 1 <= wanted <= len(rounds), "指定有效的 --round 或 --final")

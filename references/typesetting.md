@@ -16,7 +16,7 @@
 | 引擎 | ElegantBook | 基础简洁版式 |
 |---|---|---|
 | XeLaTeX | [ElegantLaTeX/ElegantBook](https://github.com/ElegantLaTeX/ElegantBook)，[CTAN](https://ctan.org/pkg/elegantbook)；使用实际安装的 `elegantbook.cls`，记录版本和哈希 | 原生 `book` / `article` 配合 `ctex`、`fontspec`、`unicode-math`；不加彩色盒子等装饰 |
-| Typst | [Iorest/ElegantBook-Typst](https://github.com/Iorest/ElegantBook-Typst)；已核实提交 `b5c1e4b646749de0f77d31abc5ca84106f7274ac`，入口文件是 **`elegantbook.typ`**，不是本地改造工程的 `book.typ` | 原生 `set page`、`set text`、`set par` 和标题规则，无第三方大模板 |
+| Typst | [Iorest/ElegantBook-Typst](https://github.com/Iorest/ElegantBook-Typst)，下例对应提交 `b5c1e4b646749de0f77d31abc5ca84106f7274ac`，入口为 `elegantbook.typ` | 使用原生 `set page`、`set text`、`set par` 和标题规则，无需第三方模板 |
 
 Typst 移植版用法见该提交的 [中文示例](https://github.com/Iorest/ElegantBook-Typst/blob/b5c1e4b646749de0f77d31abc5ca84106f7274ac/elegantbook-cn.typ)：
 
@@ -25,9 +25,9 @@ Typst 移植版用法见该提交的 [中文示例](https://github.com/Iorest/El
 #show: elegantbook.with(title: [书名], lang: "cn", color: "cyan")
 ```
 
-这不是 `@preview/elegantbook` 包。该提交依赖 `@preview/showybox:2.0.4`，内部包含字体和 raw 代码块设置；须按已确认的七类字体修改项目内模板副本或覆盖相应规则，不能只更改正文后留下代码块的旧字体。不要直接拿本地 `Portfolio-Cookbook/book.typ` 当成上游同名 API。
+上例从项目中的 `elegantbook.typ` 导入模板，不使用 `@preview/elegantbook`。该版本依赖 `@preview/showybox:2.0.4`。模板对正文和 `raw` 代码块分别设置字体，须按用户确认的七类字体修改项目内的模板副本，或在相应位置覆盖设置。
 
-模板来源可随用户选择调整，但必须记录固定发行版或 commit、依赖版本、实际文件哈希和修改。仅记录“TeX Live 2026”不足以锁定第三方模板版本。保留第三方许可证，不在本 skill 中捆绑模板和字体二进制。
+记录所用模板的发行版或提交号、依赖版本、实际文件哈希，以及对模板所作的修改。TeX Live 版本不能唯一确定第三方模板版本。使用模板副本时保留其许可证；本技能不附带模板或字体文件。
 
 ## 七类字体
 
@@ -45,13 +45,13 @@ Typst 移植版用法见该提交的 [中文示例](https://github.com/Iorest/El
 
 通过 `ask` 每次一个问题，直接请用户输入该角色的具体字体名称，不先展示候选列表。不使用 FontTools、`fc-list`、`typst fonts`、扫描字体目录或读取字体元数据来生成字体列表。用户已给出的本次选择不重复询问。配置后通过样张编译诊断与视觉检查核验所需常规、粗体、斜体字重及数学字形；缺字体、缺字或缺字重时，请用户提供正确名称、安装所需字体或明确替代方案，不能静默回退或伪造字重。Typst 的已声明中西文配对回退属于有意按字符覆盖，不等于允许回退到未确认的系统字体。
 
-楷体不是仿宋；不得拿朱雀仿宋冒充楷体。西文无衬线也须单独确认，不能未经选择就借用中文黑体覆盖。等宽区域中的中文若原书确有内容，使用已确认的中文字体映射并检查对齐，不擅自加第八种字体。
+楷体须单独指定，不能用仿宋替代。西文无衬线字体也须单独确认，不能直接沿用中文黑体。原书的等宽文本中若有中文，使用已确认的中文字体并检查字符对齐，不另加未经确认的字体。
 
-下方使用当前环境可用字体示范语法，不代表未来项目的默认选择。项目中用用户确认的七项替换，并核对真实字重；未获得本次选择前不能直接套用。
+下列字体名称仅用于演示配置语法，不是默认选项，也不表示用户已经安装。使用前，请将七类字体分别替换为用户确认的字体，并核对所需字重是否可用。
 
 ## 行距定义
 
-本 skill 将普通中文正文的 1.3 倍行距落实为：**基线距离 = 正文字号 × 1.3**。例如 11pt 正文对应 14.3pt。这是本工作流的明确约定，不声称所有排版软件对“1.3 倍”的默认解释都相同。
+普通中文正文的行距按相邻两行的基线距离计算，等于正文字号的 1.3 倍。例如，11 pt 正文的基线距离为 14.3 pt。请按所选引擎设置基线距离，不要直接套用软件中同名的行距选项。
 
 - TeX 的 `\baselineskip` 是基线间距。`\linespread{1.3}` 会再乘原有基线值，不保证得到字号的 1.3 倍。
 - Typst 的 `par.leading` 是上下文字框之间的间隙；必须同时指定 `text.top-edge` 和 `text.bottom-edge`。不能仅写 `leading: 0.3em` 后假定所有字体框都正好 1em。
@@ -129,6 +129,6 @@ $ bold(x)^T bold(x) = sum_(i=1)^n x_i^2 $
 样张应覆盖七字体角色、粗斜体、混排、连续普通正文、上下标、向量、矩阵、图表和代码中源书实际存在的元素。渲染后目视确认，无缺字、回退、碰撞、图注串图；普通行距可用编译器布局信息或专用基线标记量测，不读取源 PDF 的文字层。
 
 XeLaTeX 示例构建：`latexmk -xelatex -interaction=nonstopmode -halt-on-error -file-line-error main.tex`。
-Typst 示例构建：`typst compile --font-path fonts main.typ main.pdf`；若没有项目字体目录，按实际环境去掉该参数，不能凭空声称字体已随工程提供。
+Typst 示例构建：`typst compile --font-path fonts main.typ main.pdf`。如果项目没有 `fonts` 目录，省略 `--font-path fonts`，并在构建说明中注明用户需要自行安装的字体。
 
-图表优先置于例题装饰盒外，避免 LaTeX 浮动体在可分页盒内失效。绿皮书 `assets/ch02/manifest.md` 的 Stage D 记录了盒内 `captionof` / 分页冲突；不要复制旧的版本专属钩子补丁，更不要把 `captionof` 当成任何盒内都安全的通用办法。
+图表优先放在例题装饰框外。可分页的框可能无法容纳 LaTeX 浮动体；即使用 `captionof` 添加图题，也须检查跨页时图表和图题是否分离。
