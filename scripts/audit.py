@@ -7,7 +7,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 KINDS = {"heading", "prose", "footnote", "formula", "table", "numeric", "example",
          "exercise", "code", "figure", "caption", "reference", "bibliography", "index"}
@@ -53,11 +53,11 @@ def names(value, where):
 def initialize(args):
     source = Path(args.pdf).resolve()
     require(source.is_file(), f"源文件不存在: {source}")
-    with fitz.open(source) as doc:
+    with pymupdf.open(source) as doc:
         require(doc.is_pdf and not doc.needs_pass and doc.page_count > 0, "需要可读取的非空 PDF")
         count = doc.page_count
     data = {
-        "schema": 2,
+        "schema": 3,
         "source": {"path": str(source), "sha256": digest(source), "page_count": count},
         "sample_approval": None,
         "pages": [{"physical": n, "printed": None, "view_report": None, "authors": []}
@@ -84,11 +84,11 @@ def validate(args):
     ledger = Path(args.ledger).resolve()
     base = ledger.parent
     data = json.loads(ledger.read_text(encoding="utf-8"))
-    require(data.get("schema") in (1, 2), "不支持的台账版本")
+    require(data.get("schema") in (1, 2, 3), "不支持的台账版本")
     source = data["source"]
     source_path = resolve(base, source["path"])
     require(digest(source_path) == source["sha256"], "母本已改变，必须重建页码及审查基线")
-    with fitz.open(source_path) as doc:
+    with pymupdf.open(source_path) as doc:
         require(doc.is_pdf and not doc.needs_pass, "母本必须是可读取 PDF")
         count = doc.page_count
     require(count == source["page_count"], "源页数与台账不符")
@@ -163,7 +163,7 @@ def validate(args):
         require(outpath.resolve() != source_path.resolve(), "成品不能是母本文件")
         actual_output_hash = digest(outpath)
         require(actual_output_hash == out["sha256"], "成品 PDF 已改变，重新执行最终全页视觉验收")
-        with fitz.open(outpath) as doc:
+        with pymupdf.open(outpath) as doc:
             require(doc.is_pdf and not doc.needs_pass and doc.page_count > 0, "成品必须为可读非空 PDF")
             require(doc.page_count == out["page_count"], "成品页数与台账不符")
             output_units = {f"output:{p}" for p in range(1, doc.page_count + 1)}
@@ -204,6 +204,15 @@ def validate(args):
             require(r["not_applicable"] is None, f"R{num}: 存在对象，不能标不适用")
         for check in checks:
             uid = check["unit"]
+            if data["schema"] == 3:
+                duties = check.get("domains")
+                required = {d for d in r["domains"] if uid in scope[d]}
+                require(isinstance(duties, list) and all(type(d) is int for d in duties),
+                        f"R{num}/{uid}: domains 须列出已完成的职责编号，应为 {sorted(required)}")
+                listed = set(duties)
+                require(len(listed) == len(duties), f"R{num}/{uid}: 职责编号重复")
+                require(listed == required,
+                        f"R{num}/{uid}: 职责不符; 缺少={sorted(required-listed)}; 多余={sorted(listed-required)}")
             reviewer = check["reviewer"]
             require(isinstance(reviewer, str) and reviewer.strip() and reviewer not in authors[uid],
                     f"R{num}/{uid}: 校对者必须独立于该内容作者")

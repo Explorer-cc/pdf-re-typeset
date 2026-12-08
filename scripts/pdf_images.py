@@ -8,7 +8,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 
 def digest(path):
@@ -58,7 +58,7 @@ def save_image(page, source, source_hash, physical, bbox, dpi, out):
         "bbox": bbox,
         "dpi": dpi,
         "rotation": page.rotation,
-        "renderer": f"PyMuPDF {fitz.VersionBind}",
+        "renderer": f"PyMuPDF {pymupdf.VersionBind}",
     }
     if out.exists() or sidecar.exists():
         require(out.is_file() and sidecar.is_file(), f"Incomplete or unrelated output pair: {out}")
@@ -68,7 +68,7 @@ def save_image(page, source, source_hash, physical, bbox, dpi, out):
                 f"Stale, changed or conflicting output: {out}; use a new output path")
         print(f"REUSE {out} (matching source, parameters and image hash; not a visual review)")
         return
-    pix = page.get_pixmap(clip=fitz.Rect(bbox), dpi=dpi, colorspace=fitz.csRGB, alpha=False)
+    pix = page.get_pixmap(clip=pymupdf.Rect(bbox), dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
     require(pix.width > 0 and pix.height > 0, "Rendering produced an empty image")
     out.parent.mkdir(parents=True, exist_ok=True)
     created = []
@@ -95,7 +95,7 @@ def run(args):
     source = Path(args.pdf).resolve()
     require(source.is_file(), f"Missing PDF: {source}")
     source_hash = digest(source)
-    with fitz.open(source) as doc:
+    with pymupdf.open(source) as doc:
         require(doc.is_pdf and not doc.needs_pass and doc.page_count > 0,
                 "Input must be a readable nonempty PDF; unlock encrypted input separately")
         if args.command == "info":

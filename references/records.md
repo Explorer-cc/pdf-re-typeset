@@ -37,7 +37,7 @@ python "<skill>/scripts/audit.py" init "原书.pdf" --out work/audit.json
 
 只读取页数与文件哈希，生成每页未读、三轮全部 `pending` 的骨架。初始化不代表读过原书。拒绝覆盖已有台账或源 PDF。
 
-将 `<skill>` 替换为包含 `SKILL.md` 的技能根目录绝对路径，保留双引号。从用户的重排项目目录运行命令；输入 PDF、台账参数和 `--out` 的相对路径以运行目录为基准。只有台账内部的相对路径才以 `audit.json` 所在目录为基准；`source.path` 初始化为绝对路径，移动项目后可改路径，但哈希必须相同。脚本需要 Python 3.11+ 与 PyMuPDF。
+将 `<skill>` 替换为包含 `SKILL.md` 的技能根目录绝对路径，保留双引号。从用户的重排项目目录运行命令；输入 PDF、台账参数和 `--out` 的相对路径以运行目录为基准。只有台账内部的相对路径才以 `audit.json` 所在目录为基准；`source.path` 初始化为绝对路径，移动项目后可改路径，但哈希必须相同。脚本需要 Python 3.11+ 和 PyMuPDF 1.24.3+。
 
 ## 逐页与元素记录
 
@@ -45,7 +45,7 @@ python "<skill>/scripts/audit.py" init "原书.pdf" --out work/audit.json
 
 | 字段 | 内容与填法 |
 |---|---|
-| `schema` | 新台账为 `2`（默认三轮）；检查器按原计划读取版本 `1` 的旧台账（默认十轮），不必改写既有记录 |
+| `schema` | 新台账为 `3`，默认三轮，逐个对象核对适用职责。旧版 `1`（默认十轮）和 `2`（默认三轮）仍按原规则检查，无需补填字段 |
 | `source` | 初始化时记录源 PDF 的 `path`、`sha256` 和 `page_count`。若文件内容改变，须重新盘点，不能只更新哈希 |
 | `sample_approval` | 保存用户确认样张的记录文件路径；制作者的自检记录不能代替用户确认 |
 | `inventory_confirmed` | 全部源页实际盘点后才置为 `true` |
@@ -98,6 +98,7 @@ python "<skill>/scripts/audit.py" init "原书.pdf" --out work/audit.json
 每条 `checks[]` 包含：
 
 - `unit`：源页用 `page:1`；内容元素用其稳定 ID；最终输出页用 `output:1`。
+- `domains`（版本 `3` 必填）：该对象在本轮实际完成的全部适用职责编号，使用不重复的整数，顺序不限。按下表确定范围，不要照抄整轮的 `domains`。
 - `reviewer`：实际独立校对者 ID。
 - `result`：实际通过后才填 `pass`；未通过填 `fail` 并保持本轮进行中。
 - `evidence`：该项真实审查报告路径。报告可以共用，但不能只写笼统结论。
@@ -117,7 +118,7 @@ python "<skill>/scripts/audit.py" init "原书.pdf" --out work/audit.json
 | D9 | 所有源页 + `heading/formula/table/figure/example/exercise/reference/footnote` |
 | D10 | 当前成品 PDF 的所有输出物理页 |
 
-每个应查 ID 恰好对应一条记录；遗漏、多余或重复的 ID 都不能通过检查。一轮包含多个职责时，同一个 ID 只登记一次，在报告中分别说明各项职责查了什么。D5 须逐个核对习题子问，不能只记录题目总数。
+每个应查 ID 在一轮中只登记一次。例如默认第二轮检查一道 `exercise` 时，记录 `"domains": [5, 8, 9]`，并在同一份报告中分别说明重算、一致性和编号引用的结果。漏记、多记或重复填写职责都不能通过。D5 须逐个核对习题子问，不能只记录题目总数。
 
 若整轮都没有适用对象，仍保留该轮记录。在 `not_applicable` 中填写 `reason`（根据盘点结果说明原因）、`reviewer`（未参与任何内容制作的审校者）和 `evidence`（报告路径）。
 

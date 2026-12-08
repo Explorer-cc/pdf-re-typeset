@@ -1,6 +1,6 @@
 # pdf-re-typeset
 
-用于 PDF 逐页视觉识别、翻译与重新排版的 Agent Skill。默认译成中文，也支持原文重排；默认使用 XeLaTeX，可选择 Typst。
+用于 PDF 逐页视觉识别、翻译与重新排版的 Agent Skill。默认译成中文，也支持原文重排。排版可选 XeLaTeX 或 Typst；没有指定时，代理列出本机可用的引擎，请用户选择。
 
 这不是一键转换器。代理逐页读图、翻译或转录原文，另由未参与对应初稿制作的代理独立审校。Python 脚本只负责渲染页面、裁切插图和检查台账记录，不会生成译稿。
 
@@ -29,11 +29,11 @@
 ## 环境要求
 
 - 支持 Agent Skills 的宿主，具备页面图像查看、用户交互和独立子代理调度能力。技能中的 `ask` 表示向用户提问，由宿主提供对应工具。
-- Python 3.11 或更新版本，以及 `PyMuPDF`。脚本通过 `import fitz` 导入，**不要安装名为 `fitz` 的另一个包**。
-- XeLaTeX 或 Typst。使用 XeLaTeX 时，参考构建命令还需要 `latexmk`；字体和模板依赖见[排版说明](references/typesetting.md)。
+- Python 3.11+ 和 PyMuPDF 1.24.3+。两个脚本都使用 `import pymupdf`，不需要名为 `fitz` 的包。
+- 排版只需所选引擎。XeLaTeX 不限定 TeX 发行版；本文的 XeLaTeX 构建示例还使用 `latexmk`。Typst 不需要 TeX Live 或 `latexmk`。字体和模板依赖见[排版说明](references/typesetting.md)。
 - 用户有权使用的源 PDF、字体和模板。仓库不附带原书、字体二进制或第三方模板。
 
-建议在独立虚拟环境中安装 Python 依赖：
+Python 环境不要求 `uv`。若没有已装好 PyMuPDF 的解释器，可用标准库 `venv` 建立独立环境：
 
 ```bash
 python -m venv .venv
@@ -42,13 +42,13 @@ python -m venv .venv
 Windows PowerShell：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install PyMuPDF
+.\.venv\Scripts\python.exe -m pip install "PyMuPDF>=1.24.3"
 ```
 
 macOS / Linux：
 
 ```bash
-.venv/bin/python -m pip install PyMuPDF
+.venv/bin/python -m pip install "PyMuPDF>=1.24.3"
 ```
 
 后续命令中的 `python` 应替换为这个虚拟环境的解释器路径，或在激活环境后执行。Agent 也必须使用同一解释器。
@@ -79,12 +79,12 @@ npm install --ignore-scripts pdf-re-typeset
 
 主要流程：
 
-1. 确认任务模式、模板和七类字体，保存项目配置。
-2. 渲染并逐页查看源 PDF，建立内容清单和台账。
-3. 制作样张，编译并目视检查，获得用户确认。
-4. 逐章制作可编辑源码，插图裁切后立即独立复检。
+1. 确认引擎、任务模式、模板和七类字体；用户已指定的选择不重复问。
+2. 从少量代表页制作样张，用所选环境编译、目视检查，并请用户确认。
+3. 样张通过后，逐页查看全书，建立内容清单，在台账中记录样张确认和各页盘点结果。
+4. 逐章制作可编辑源码，插图裁切后立即独立复检；遇到样张未涵盖的版式，单独验证。
 5. 默认分三轮串行审校：第一轮核对结构、文字、公式与数据；第二轮重算题目，核查代码、插图、术语和引用；第三轮逐页验收最终 PDF。
-6. 交付源码、PDF、实际插图、构建说明及审校记录。
+6. 交付第三轮验收过的同一份 PDF，以及源码、实际插图、构建说明和审校记录。
 
 只根据页面图像识别内容，不使用 OCR，也不提取源 PDF 的文字层。普通中文正文相邻两行的基线距离为正文字号的 1.3 倍。正文、公式、表格和代码不能用截图代替。完整要求见 [SKILL.md](SKILL.md)。
 
