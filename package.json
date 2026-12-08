@@ -1,6 +1,6 @@
 {
   "name": "pdf-re-typeset",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Agent skill for visual PDF translation and re-typesetting with XeLaTeX or Typst.",
   "license": "MIT",
   "repository": {
